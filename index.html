@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kimani AI Concierge — Interactive Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    /* Kimani luxury (member app) */
+    --lux-bg:#0A0806;
+    --lux-bg-grad:radial-gradient(1100px 700px at 50% -8%, #1C140A 0%, #0A0806 58%);
+    --lux-surface:rgba(255,255,255,0.05);
+    --lux-surface-2:rgba(255,255,255,0.08);
+    --lux-border:rgba(212,175,107,0.22);
+    --gold:#D4AF6B;
+    --gold-soft:rgba(212,175,107,0.14);
+    --lux-text:#FFFFFF;
+    --lux-muted:rgba(255,255,255,0.55);
+    --serif:"Source Serif 4", Georgia, serif;
+    /* Staff CRM (light) */
+    --ui:#0f1115;
+    --bg:#eef1f5;
+    --card:#ffffff;
+    --line:#e4e8ee;
+    --text:#1c2230;
+    --muted:#6b7480;
+    --accent:#1f6feb;
+    --sans:"Inter", system-ui, -apple-system, sans-serif;
+    --s-new:#9aa3af; --s-captured:#c98a2b; --s-notified:#2f7de1; --s-progress:#7a5cff; --s-fulfilled:#1f9d57;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--sans);
+    background:#0b0d10;
+    color:var(--text);
+    min-height:100vh;
+  }
+  /* ===== top bar ===== */
+  .topbar{
+    display:flex;align-items:center;gap:18px;
+    padding:14px 22px;
+    background:linear-gradient(180deg,#0A0806,#15110b);
+    border-bottom:1px solid var(--lux-border);
+    position:sticky;top:0;z-index:50;
+  }
+  .topbar img.logo{height:30px;width:auto;display:block}
+  .topbar .title{color:var(--lux-text);font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:.3px}
+  .topbar .title small{display:block;color:var(--lux-muted);font-family:var(--sans);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+  .topbar .spacer{flex:1}
+  .controls{display:flex;align-items:center;gap:10px}
+  .btn{
+    font-family:var(--sans);font-size:13px;font-weight:600;
+    border-radius:999px;padding:9px 18px;cursor:pointer;border:1px solid transparent;
+    transition:.15s;
+  }
+  .btn-next{background:var(--gold);color:#241a06;border-color:var(--gold)}
+  .btn-next:hover{filter:brightness(1.07)}
+  .btn-next:disabled{opacity:.4;cursor:default}
+  .btn-ghost{background:transparent;color:var(--lux-muted);border-color:rgba(255,255,255,.18)}
+  .btn-ghost:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+  .hint{color:var(--lux-muted);font-size:11px;margin-right:4px}
+
+  /* ===== inbox tabs (conversations) ===== */
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;padding:14px 22px 0}
+  .tab{
+    display:flex;align-items:center;gap:10px;
+    background:#14161b;border:1px solid #23262e;border-radius:12px;
+    padding:9px 14px;cursor:pointer;min-width:230px;transition:.15s;
+  }
+  .tab:hover{border-color:#3a3f4b}
+  .tab.active{border-color:var(--gold);background:#1b160d}
+  .tab .dot{width:9px;height:9px;border-radius:50%;background:var(--s-new);flex:none}
+  .tab .who{display:flex;flex-direction:column;line-height:1.25}
+  .tab .who b{color:#fff;font-size:13px;font-weight:600}
+  .tab .who span{color:#8a929e;font-size:11px}
+  .tab .lang{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.08em;color:#8a929e;border:1px solid #2c3039;border-radius:6px;padding:2px 6px}
+
+  /* ===== stage ===== */
+  .stage{
+    display:grid;grid-template-columns:380px minmax(560px,1fr);
+    gap:26px;align-items:start;
+    padding:22px;max-width:1320px;margin:0 auto;
+  }
+  @media (max-width:1080px){ .stage{grid-template-columns:1fr} }
+
+  /* ===== phone (member) ===== */
+  .phone-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:92px}
+  .phone-label{color:#8a929e;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+  .phone{
+    width:360px;height:720px;border-radius:42px;background:#000;
+    padding:12px;box-shadow:0 30px 70px rgba(0,0,0,.55), 0 0 0 2px #1b1b1b inset;
+    position:relative;
+  }
+  .notch{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:130px;height:24px;background:#000;border-radius:0 0 16px 16px;z-index:6}
+  .screen{
+    width:100%;height:100%;border-radius:32px;overflow:hidden;
+    background:var(--lux-bg-grad);display:flex;flex-direction:column;position:relative;
+  }
+  .app-head{
+    display:flex;align-items:center;gap:10px;padding:30px 18px 14px;
+    border-bottom:1px solid var(--lux-border);
+  }
+  .app-head .back{color:var(--lux-muted);font-size:20px}
+  .app-head .ch{display:flex;flex-direction:column;line-height:1.2}
+  .app-head .ch b{color:#fff;font-family:var(--serif);font-size:16px;font-weight:600}
+  .app-head .ch span{color:var(--gold);font-size:11px;display:flex;align-items:center;gap:6px}
+  .app-head .ch span i{width:7px;height:7px;border-radius:50%;background:#3ABF7E;display:inline-block}
+  .app-head .logo{margin-left:auto;height:18px;opacity:.92}
+  .thread{flex:1;overflow-y:auto;padding:16px 14px 6px;display:flex;flex-direction:column;gap:10px}
+  .thread::-webkit-scrollbar{width:6px}
+  .thread::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:6px}
+  .msg{max-width:80%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;animation:rise .32s ease both}
+  .msg.ai{align-self:flex-start;background:var(--lux-surface);color:#f3efe7;border:1px solid var(--lux-border);border-bottom-left-radius:5px}
+  .msg.member{align-self:flex-end;background:var(--gold);color:#241a06;border-bottom-right-radius:5px;font-weight:500}
+  .msg.admin{align-self:flex-start;background:rgba(122,92,255,.12);color:#efeaff;border:1px solid rgba(122,92,255,.4);border-bottom-left-radius:5px}
+  .msg .from{display:block;font-size:10px;letter-spacing:.04em;margin-bottom:3px;opacity:.85;font-weight:700;text-transform:uppercase}
+  .msg.ai .from{color:var(--gold)}
+  .msg.admin .from{color:#b9a8ff}
+  .sysmsg{align-self:center;text-align:center;color:var(--lux-muted);font-size:11px;max-width:90%;padding:6px 10px;animation:rise .32s ease both}
+  .typing{align-self:flex-start;background:var(--lux-surface);border:1px solid var(--lux-border);border-radius:16px;border-bottom-left-radius:5px;padding:12px 14px;display:flex;gap:4px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.6;animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  .composer{display:flex;align-items:center;gap:8px;padding:12px 14px 18px;border-top:1px solid var(--lux-border)}
+  .composer .box{flex:1;background:var(--lux-surface);border:1px solid var(--lux-border);border-radius:18px;padding:9px 14px;color:var(--lux-muted);font-size:12.5px;min-height:20px}
+  .composer .send{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#241a06;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:.9}}
+
+  /* ===== CRM (staff) ===== */
+  .crm{background:var(--bg);border-radius:16px;overflow:hidden;border:1px solid #d7dce3;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .crm-top{display:flex;align-items:center;gap:10px;background:var(--ui);color:#fff;padding:13px 18px}
+  .crm-top .k{width:9px;height:9px;border-radius:2px;background:var(--gold)}
+  .crm-top b{font-size:13.5px;font-weight:600}
+  .crm-top .tag{margin-left:auto;font-size:10.5px;color:#aeb6c2;border:1px solid #2b313c;border-radius:6px;padding:3px 8px}
+  .crm-body{padding:18px 20px 22px}
+  .crm-note{font-size:11px;color:var(--muted);margin:-4px 0 16px}
+  .contact{display:flex;align-items:center;gap:13px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#cdb486,#9c7e44);color:#2a2008;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+  .contact .ci{line-height:1.3}
+  .contact .ci b{font-size:16px;display:block}
+  .contact .ci span{font-size:12px;color:var(--muted)}
+  .contact .tier{margin-left:auto;font-size:10.5px;font-weight:700;color:#7a5b12;background:#f6ecd4;border:1px solid #e8d7ac;border-radius:999px;padding:4px 10px;text-transform:uppercase;letter-spacing:.05em}
+
+  /* pipeline */
+  .pipe{display:flex;gap:6px;margin:18px 0 6px}
+  .pipe .stp{flex:1;text-align:center;font-size:10px;font-weight:600;color:var(--muted);position:relative}
+  .pipe .stp .bar{height:5px;border-radius:4px;background:#dfe4ea;margin-bottom:6px;transition:.3s}
+  .pipe .stp.done .bar{background:var(--accent)}
+  .pipe .stp.active .bar{background:var(--accent)}
+  .pipe .stp.active{color:var(--text)}
+  .pipe-label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-top:14px}
+
+  .fields{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .field{background:var(--card);padding:10px 12px;min-height:46px}
+  .field.full{grid-column:1 / -1}
+  .field .lab{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:3px}
+  .field .val{font-size:13.5px;color:var(--text);font-weight:500}
+  .field .val.empty{color:#c2c8d0;font-weight:400}
+  .field.flash{animation:flash 1s ease}
+  @keyframes flash{0%{background:#fff7e2}60%{background:#fff7e2}100%{background:#fff}}
+
+  .conf{margin-top:14px}
+  .conf .lab{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700;display:flex;justify-content:space-between;margin-bottom:5px}
+  .conf .track{height:7px;background:#e3e8ee;border-radius:5px;overflow:hidden}
+  .conf .fill{height:100%;background:linear-gradient(90deg,#c98a2b,#1f9d57);width:0;transition:width .4s}
+
+  .assign{margin-top:16px;display:flex;align-items:center;gap:10px;padding:11px 13px;background:#f3f5f8;border:1px solid var(--line);border-radius:10px}
+  .assign .who{font-size:12.5px}.assign .who b{display:block}
+  .assign .who span{color:var(--muted);font-size:11px}
+  .assign .badge{margin-left:auto;font-size:10.5px;font-weight:700;border-radius:999px;padding:4px 10px}
+  .badge.ai{background:#eef3ff;color:#2f5fd0;border:1px solid #d4e0ff}
+  .badge.human{background:#efeaff;color:#5b3edb;border:1px solid #ded3ff}
+
+  .reply{margin-top:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .reply .rh{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:9px 12px;background:#f7f9fb;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .reply .rh .live{width:7px;height:7px;border-radius:50%;background:#1f9d57;display:none}
+  .reply.sent .rh .live{display:inline-block}
+  .reply .rbody{padding:12px;font-size:13px;color:var(--text);min-height:42px}
+  .reply .rbody.empty{color:#aeb6c2}
+  .reply .rbody b{display:block;font-size:11px;color:#5b3edb;margin-bottom:3px}
+  .footer{padding:10px 22px 30px;text-align:center;color:#5a626e;font-size:11px}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <img class="logo" src="kimani-logo-white.png" alt="Kimani" />
+    <div class="title">AI Concierge<small>Interactive demo</small></div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <span class="hint">← / Space / Next</span>
+      <button class="btn btn-ghost" id="restart">Restart</button>
+      <button class="btn btn-next" id="next">Next ▸</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="stage">
+    <div class="phone-wrap">
+      <div class="phone-label">Member · in-app chat</div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="app-head">
+            <span class="back">‹</span>
+            <div class="ch"><b>Concierge</b><span><i></i>Kimani Assistant</span></div>
+            <img class="logo" src="kimani-logo-white.png" alt="Kimani" />
+          </div>
+          <div class="thread" id="thread"></div>
+          <div class="composer">
+            <div class="box" id="composerBox">Message your concierge…</div>
+            <div class="send">↑</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="phone-label" style="margin:0 0 10px 2px">Kimani team · staff inbox &amp; CRM</div>
+      <div class="crm">
+        <div class="crm-top"><span class="k"></span><b>Concierge CRM — Request</b><span class="tag" id="crmTag">Lead</span></div>
+        <div class="crm-body">
+          <div class="crm-note">Structure mirrors the planned production model — EspoCRM <i>ConciergeRequest</i> entity + pipeline.</div>
+          <div class="contact">
+            <div class="avatar" id="avatar">–</div>
+            <div class="ci"><b id="cName">—</b><span id="cContact">—</span></div>
+            <div class="tier">Kimani Member</div>
+          </div>
+
+          <div class="pipe-label">Status</div>
+          <div class="pipe" id="pipe"></div>
+
+          <div class="pipe-label">Captured details</div>
+          <div class="fields" id="fields"></div>
+
+          <div class="conf">
+            <div class="lab"><span>AI extraction confidence</span><span id="confPct">—</span></div>
+            <div class="track"><div class="fill" id="confFill"></div></div>
+          </div>
+
+          <div class="assign">
+            <div class="who"><b id="assignName">AI Concierge</b><span id="assignRole">Handling automatically</span></div>
+            <div class="badge ai" id="assignBadge">AI</div>
+          </div>
+
+          <div class="reply" id="reply">
+            <div class="rh"><span class="live"></span>Team reply to member</div>
+            <div class="rbody empty" id="replyBody">No human reply yet — AI is gathering details.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">Kimani AI Concierge — interactive prototype · scripted scenarios · no live data</div>
+
+<script>
+/* ============== SCENARIOS (scripted) ============== */
+const FIELD_DEFS = [
+  ["summary","Summary","full"],["type","Request type",""],["date","Date",""],["time","Time",""],
+  ["partySize","Party size",""],["location","Location",""],["venue","Venue / listing",""],
+  ["budget","Budget",""],["notes","Notes","full"]
+];
+
+const SCENARIOS = [
+  {
+    id:"events", lang:"EN", dot:"--s-new",
+    member:{name:"James Whitmore", contact:"james.whitmore@privatemail.com · +44 7700 900112", initials:"JW"},
+    tabType:"Events · Monaco GP Brunch",
+    steps:[
+      {actor:"system", text:"You’re chatting with the Kimani Concierge — our AI assistant. A member of our team can step in at any time."},
+      {actor:"member", text:"Hi — is Kimani hosting anything for the Monaco Grand Prix? I’d love to do the brunch.",
+        crm:{status:"new", type:"Event · Guest list", venue:"Kimani Grand Prix Brunch", location:"Monaco", summary:"Interested in the Monaco Grand Prix brunch", confidence:0.58}},
+      {actor:"ai", text:"We are — the Kimani Grand Prix Brunch, on race-day Sunday, on a private terrace overlooking the circuit. I’d be glad to add you. How many guests, and any dietary or champagne preferences?"},
+      {actor:"member", text:"Four of us. One vegetarian, and we love rosé.",
+        crm:{status:"captured", partySize:"4 guests", notes:"1 vegetarian · rosé preferred", confidence:0.93}},
+      {actor:"ai", text:"Wonderful — a terrace table for four, one vegetarian menu, and rosé on arrival. I’ll pass this to our events team to confirm your place and table. You’ll hear from us shortly.",
+        crm:{status:"notified"}},
+      {actor:"system", text:"⚡ Kimani events team notified.",
+        crm:{status:"in_progress", assignName:"Sofia Marchetti", assignRole:"Events team", human:true}},
+      {actor:"admin", from:"Kimani Team · Sofia", text:"Hi James — you’re confirmed for the Grand Prix Brunch: terrace table for four, vegetarian menu and rosé arranged. Access passes arrive Friday. Enjoy the race! 🏁",
+        crm:{status:"fulfilled", reply:{name:"Sofia Marchetti · Events", text:"Hi James — you’re confirmed: terrace table for four, vegetarian menu and rosé arranged. Access passes arrive Friday."}}}
+    ]
+  },
+  {
+    id:"experience", lang:"FR", dot:"--s-new",
+    member:{name:"Camille Laurent", contact:"camille.laurent@maison.fr · +33 6 12 34 56 78", initials:"CL"},
+    tabType:"Experience · Jungle Dinner",
+    steps:[
+      {actor:"system", text:"Vous discutez avec le Concierge Kimani — notre assistant IA. Un membre de notre équipe peut intervenir à tout moment."},
+      {actor:"member", text:"Bonjour, j’aimerais en savoir plus sur le Jungle Dinner — c’est bien à Tulum ?",
+        crm:{status:"new", type:"Experience · Booking", venue:"Jungle Dinner", location:"Tulum", summary:"Renseignements sur l’expérience Jungle Dinner", confidence:0.6}},
+      {actor:"ai", text:"Bonjour ! Oui — le Jungle Dinner est un dîner privé aux chandelles au cœur de la jungle de Tulum, avec un menu dégustation signé par notre chef. Pour combien de personnes, et quelle date souhaitez-vous ?"},
+      {actor:"member", text:"Pour deux, le 14 — c’est notre anniversaire de mariage.",
+        crm:{status:"captured", partySize:"2 personnes", date:"14", notes:"Anniversaire de mariage", confidence:0.92}},
+      {actor:"ai", text:"Magnifique — une table pour deux le 14, pour votre anniversaire de mariage. Je transmets votre demande à notre équipe Expériences afin de tout confirmer et d’ajouter une attention particulière. Vous recevrez la confirmation très vite.",
+        crm:{status:"notified"}},
+      {actor:"system", text:"⚡ Équipe Expériences notifiée.",
+        crm:{status:"in_progress", assignName:"Élodie Fontaine", assignRole:"Équipe Expériences", human:true}},
+      {actor:"admin", from:"Équipe Kimani · Élodie", text:"Bonjour Madame Laurent — votre Jungle Dinner est confirmé le 14, table pour deux. Nous avons prévu une surprise pour votre anniversaire, ainsi qu’un transfert privé aller-retour. À très bientôt ! 🌴",
+        crm:{status:"fulfilled", reply:{name:"Élodie Fontaine · Expériences", text:"Jungle Dinner confirmé le 14, table pour deux. Surprise d’anniversaire + transfert privé inclus."}}}
+    ]
+  },
+  {
+    id:"marketplace", lang:"EN", dot:"--s-new",
+    member:{name:"Olivia Chen", contact:"olivia.chen@oc-capital.com · +1 (305) 555 0148", initials:"OC"},
+    tabType:"Marketplace · Marbella residence",
+    steps:[
+      {actor:"system", text:"You’re chatting with the Kimani Concierge — our AI assistant. A member of our team can step in at any time."},
+      {actor:"member", text:"I’m interested in the condo listed in the Marketplace — the beachfront one in Marbella. How do I get in touch with the owner?",
+        crm:{status:"new", type:"Marketplace · Real estate", venue:"3-bed beachfront residence, Marbella", location:"Marbella", summary:"Wants to contact the seller of a Marbella listing", confidence:0.64}},
+      {actor:"ai", text:"Excellent choice — that’s the three-bedroom beachfront residence in Marbella. I can connect you directly with the seller. Are you looking to buy or to rent, and what timeframe are you considering?"},
+      {actor:"member", text:"Buy, if the price is right. I’d love a viewing next week.",
+        crm:{status:"captured", budget:"On request", notes:"Intent: purchase · viewing requested next week", confidence:0.9}},
+      {actor:"ai", text:"Understood — purchase interest, with a viewing next week. I’m connecting you with our marketplace team, who’ll introduce you to the seller and arrange the viewing. You’ll hear from us shortly.",
+        crm:{status:"notified"}},
+      {actor:"system", text:"⚡ Kimani marketplace team notified.",
+        crm:{status:"in_progress", assignName:"Marco Alvarez", assignRole:"Marketplace team", human:true}},
+      {actor:"admin", from:"Kimani Team · Marco", text:"Hello Olivia — I’ve reached out to the owner of the Marbella residence and they’d be delighted to connect. I’m arranging a private viewing for next week and will confirm the exact time today.",
+        crm:{status:"fulfilled", reply:{name:"Marco Alvarez · Marketplace", text:"Connected you with the owner of the Marbella residence. Arranging a private viewing next week — confirming the time today."}}}
+    ]
+  }
+];
+
+const STAGES = [["new","New","--s-new"],["captured","Captured","--s-captured"],["notified","Notified","--s-notified"],["in_progress","In progress","--s-progress"],["fulfilled","Fulfilled","--s-fulfilled"]];
+
+/* ============== STATE + RENDER ============== */
+let si = 0;       // scenario index
+let step = 0;     // current step index (0 = first message shown)
+let busy = false;
+
+const $ = id => document.getElementById(id);
+
+function buildTabs(){
+  const t = $("tabs"); t.innerHTML = "";
+  SCENARIOS.forEach((s,i)=>{
+    const el = document.createElement("div");
+    el.className = "tab" + (i===si?" active":"");
+    el.innerHTML = `<span class="dot" id="dot${i}"></span>
+      <div class="who"><b>${s.member.name}</b><span>${s.tabType}</span></div>
+      <span class="lang">${s.lang}</span>`;
+    el.onclick = ()=>{ si=i; step=0; render(true); };
+    t.appendChild(el);
+  });
+}
+
+function computeCrm(scn, upto){
+  const c = {status:"new", type:"", summary:"", date:"", time:"", partySize:"", location:"", venue:"", budget:"", notes:"",
+             confidence:0, assignName:"AI Concierge", assignRole:"Handling automatically", human:false, reply:null};
+  let lastFlash = null;
+  for(let i=0;i<=upto;i++){
+    const p = scn.steps[i] && scn.steps[i].crm;
+    if(p){ Object.keys(p).forEach(k=>{ c[k]=p[k]; }); if(i===upto) lastFlash = p; }
+  }
+  return {c, lastFlash};
+}
+
+function statusColor(st){ const f=STAGES.find(x=>x[0]===st); return f?getComputedStyle(document.documentElement).getPropertyValue(f[2]):"#999"; }
+
+function render(reset){
+  const scn = SCENARIOS[si];
+  // tabs active + status dots
+  document.querySelectorAll(".tab").forEach((el,i)=>el.classList.toggle("active",i===si));
+  SCENARIOS.forEach((s,i)=>{
+    const upto = (i===si)?step:0;
+    const {c} = computeCrm(s, upto);
+    const dot = $("dot"+i); if(dot) dot.style.background = statusColor(c.status);
+  });
+
+  // thread
+  const th = $("thread"); th.innerHTML="";
+  for(let i=0;i<=step;i++){
+    const m = scn.steps[i];
+    if(m.actor==="system"){ const d=document.createElement("div"); d.className="sysmsg"; d.textContent=m.text; th.appendChild(d); }
+    else{ const d=document.createElement("div"); d.className="msg "+m.actor;
+      d.innerHTML = (m.from?`<span class="from">${m.from}</span>`:"") + m.text.replace(/</g,"&lt;");
+      th.appendChild(d); }
+  }
+  th.scrollTop = th.scrollHeight;
+
+  // composer hint = next member message (preview) or generic
+  const nextStep = scn.steps[step+1];
+  $("composerBox").textContent = (nextStep && nextStep.actor==="member") ? "“"+nextStep.text+"”" : "Message your concierge…";
+
+  // CRM
+  const {c, lastFlash} = computeCrm(scn, step);
+  $("avatar").textContent = scn.member.initials;
+  $("cName").textContent = scn.member.name;
+  $("cContact").textContent = scn.member.contact;
+  $("crmTag").textContent = c.type ? c.type.split(" · ")[0] : "Lead";
+
+  // pipeline
+  const pipe = $("pipe"); pipe.innerHTML="";
+  const curIdx = STAGES.findIndex(s=>s[0]===c.status);
+  STAGES.forEach((s,idx)=>{
+    const el=document.createElement("div");
+    el.className="stp"+(idx<curIdx?" done":"")+(idx===curIdx?" active":"");
+    el.innerHTML=`<div class="bar"></div>${s[1]}`;
+    pipe.appendChild(el);
+  });
+
+  // fields
+  const fl = $("fields"); fl.innerHTML="";
+  FIELD_DEFS.forEach(([key,label,mod])=>{
+    const v = c[key];
+    const el=document.createElement("div");
+    el.className="field"+(mod==="full"?" full":"")+(lastFlash && lastFlash[key]!==undefined?" flash":"");
+    el.innerHTML=`<div class="lab">${label}</div><div class="val ${v?"":"empty"}">${v?String(v).replace(/</g,"&lt;"):"—"}</div>`;
+    fl.appendChild(el);
+  });
+
+  // confidence
+  $("confPct").textContent = c.confidence?Math.round(c.confidence*100)+"%":"—";
+  $("confFill").style.width = (c.confidence?c.confidence*100:0)+"%";
+
+  // assignment
+  $("assignName").textContent = c.assignName;
+  $("assignRole").textContent = c.assignRole;
+  const badge=$("assignBadge"); badge.textContent=c.human?"HUMAN":"AI"; badge.className="badge "+(c.human?"human":"ai");
+
+  // team reply
+  const reply=$("reply"), rb=$("replyBody");
+  if(c.reply){ reply.classList.add("sent"); rb.classList.remove("empty"); rb.innerHTML=`<b>${c.reply.name}</b>${c.reply.text.replace(/</g,"&lt;")}`; }
+  else{ reply.classList.remove("sent"); rb.classList.add("empty"); rb.textContent = scn.lang==="FR"?"Pas encore de réponse humaine — l’IA recueille les détails.":"No human reply yet — AI is gathering details."; }
+
+  // next button
+  $("next").disabled = step >= scn.steps.length-1;
+  $("next").textContent = (step >= scn.steps.length-1) ? "End ◼" : "Next ▸";
+}
+
+function advance(){
+  if(busy) return;
+  const scn = SCENARIOS[si];
+  if(step >= scn.steps.length-1) return;
+  const upcoming = scn.steps[step+1];
+  // typing indicator for ai/admin replies
+  if(upcoming.actor==="ai" || upcoming.actor==="admin"){
+    busy=true;
+    const th=$("thread"); const t=document.createElement("div"); t.className="typing"; t.innerHTML="<i></i><i></i><i></i>"; th.appendChild(t); th.scrollTop=th.scrollHeight;
+    setTimeout(()=>{ step++; busy=false; render(); }, 620);
+  } else { step++; render(); }
+}
+
+$("next").onclick = advance;
+$("restart").onclick = ()=>{ step=0; render(true); };
+document.addEventListener("keydown", e=>{ if(e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); advance(); } if(e.key==="ArrowLeft"){ if(step>0){step--; render();} } });
+
+buildTabs();
+render(true);
+</script>
+</body>
+</html>
